@@ -1,0 +1,72 @@
+{
+    "machine_failure": {
+        "target": "Machine failure",
+        "method": "ros",
+        "threshold": 0.56,
+        "model_file": "machine_failure_model.joblib",
+        "features": [
+            "Type",
+            "Air temperature [K]",
+            "Process temperature [K]",
+            "Rotational speed [rpm]",
+            "Torque [Nm]",
+            "Tool wear [min]"
+        ]
+    },
+    "HDF": {
+        "target": "HDF",
+        "method": "weighted",
+        "threshold": 0.79,
+        "model_file": "hdf_model.joblib",
+        "features": [
+            "Type",
+            "Air temperature [K]",
+            "Process temperature [K]",
+            "Rotational speed [rpm]",
+            "Torque [Nm]",
+            "Tool wear [min]"
+        ]
+    },
+    "PWF": {
+        "target": "PWF",
+        "method": "weighted",
+        "threshold": 0.39,
+        "model_file": "pwf_model.joblib",
+        "features": [
+            "Type",
+            "Air temperature [K]",
+            "Process temperature [K]",
+            "Rotational speed [rpm]",
+            "Torque [Nm]",
+            "Tool wear [min]"
+        ]
+    },
+    "OSF": {
+        "target": "OSF",
+        "method": "weighted",
+        "threshold": 0.92,
+        "model_file": "osf_model.joblib",
+        "features": [
+            "Type",
+            "Air temperature [K]",
+            "Process temperature [K]",
+            "Rotational speed [rpm]",
+            "Torque [Nm]",
+            "Tool wear [min]"
+        ]
+    },
+    "TWF": {
+        "method": "condition_based_tool_wear_risk",
+        "levels": {
+            "normal": "<180",
+            "maintenance_warning": "180-199",
+            "high_tool_wear_risk": "200-240",
+            "very_high_tool_wear": ">240"
+        },
+        "note": "This is a condition-based maintenance indicator, not a TWF machine-learning classifier."
+    },
+    "RNF": {
+        "method": "unpredictable_from_available_features",
+        "note": "RNF is not directly predicted because the AI4I random-failure mechanism is independent of the available process parameters."
+    }
+}
