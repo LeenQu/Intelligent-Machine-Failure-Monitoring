@@ -1,0 +1,2 @@
+dataset_size,records_per_class,train_records,test_records,accuracy,macro_f1,weighted_f1
+10000,2000,7500,2500,0.9996,0.9995999995999995,0.9995999995999995
