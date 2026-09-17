@@ -1,0 +1,6 @@
+,Predicted_TWF,Predicted_HDF,Predicted_PWF,Predicted_OSF,Predicted_RNF
+Actual_TWF,9,0,0,1,0
+Actual_HDF,0,21,2,2,2
+Actual_PWF,0,0,18,0,2
+Actual_OSF,1,1,1,16,0
+Actual_RNF,0,1,0,0,4
