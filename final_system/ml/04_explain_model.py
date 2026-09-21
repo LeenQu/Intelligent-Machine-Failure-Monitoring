@@ -4,6 +4,7 @@ import joblib
 import numpy as np
 import pandas as pd
 import shap
+import matplotlib.pyplot as plt
 
 
 # ============================================================
@@ -174,22 +175,10 @@ for feature in clean_feature_names:
 # ============================================================
 
 # XGBoost DMatrix does not allow feature names containing
-# characters such as:
+# characters such as [, ] or <.
 #
-# [
-# ]
-# <
-#
-# Therefore:
-#
-# Air temperature [K]
-#
-# becomes internally:
-#
-# f0_Air_temperature_K
-#
-# The original readable names are still preserved separately
-# and will be used in all final reports.
+# We therefore keep readable feature names for reporting
+# and use safe names internally when SHAP calls XGBoost.
 
 safe_feature_names = []
 
@@ -354,7 +343,7 @@ print(
 # Type_L
 # Type_M
 #
-# In the final system, these are aggregated back into:
+# In the final reports, these are aggregated back into:
 #
 # Type
 
@@ -398,11 +387,11 @@ for transformed, original in (
 # 8. GLOBAL SHAP IMPORTANCE
 # ============================================================
 
-# Calculate mean absolute SHAP across:
+# Global importance is the mean absolute SHAP contribution
+# across:
 #
-# - all 81 real evaluation samples
-# - all 5 failure classes
-
+# - all real evaluation samples
+# - all five failure classes
 
 global_transformed_importance = (
     np.abs(
@@ -639,14 +628,6 @@ print("\n" + "=" * 80)
 print("TOP FEATURES BY FAILURE TYPE")
 print("=" * 80)
 
-
-# Use the actual model class order:
-#
-# 0 TWF
-# 1 HDF
-# 2 PWF
-# 3 OSF
-# 4 RNF
 
 for class_id in range(
     number_of_classes
@@ -963,7 +944,177 @@ for row in example_explanation.itertuples(
 
 
 # ============================================================
-# 14. VERIFY OUTPUT FILES
+# 14. CREATE SHAP VISUALIZATIONS
+# ============================================================
+
+print("\n" + "=" * 80)
+print("CREATING SHAP VISUALIZATIONS")
+print("=" * 80)
+
+
+# ------------------------------------------------------------
+# PLOT 1: GLOBAL FEATURE IMPORTANCE
+# ------------------------------------------------------------
+
+# Sort ascending so that the most important feature appears
+# at the top of the horizontal bar chart.
+
+global_plot_df = (
+    global_original_df
+    .sort_values(
+        "MeanAbsSHAP",
+        ascending=True,
+    )
+)
+
+
+plt.figure(
+    figsize=(
+        10,
+        6,
+    )
+)
+
+
+plt.barh(
+    global_plot_df[
+        "OriginalFeature"
+    ],
+    global_plot_df[
+        "MeanAbsSHAP"
+    ],
+)
+
+
+plt.xlabel(
+    "Mean Absolute SHAP Value"
+)
+
+plt.ylabel(
+    "Feature"
+)
+
+plt.title(
+    "Global SHAP Feature Importance"
+)
+
+plt.tight_layout()
+
+
+global_plot_path = (
+    RESULTS_DIR
+    / "shap_global_feature_importance.png"
+)
+
+
+plt.savefig(
+    global_plot_path,
+    dpi=300,
+    bbox_inches="tight",
+)
+
+plt.close()
+
+
+print(
+    f"✓ Global SHAP plot saved: "
+    f"{global_plot_path.name}"
+)
+
+
+# ------------------------------------------------------------
+# PLOT 2: FEATURE IMPORTANCE BY FAILURE TYPE
+# ------------------------------------------------------------
+
+# Convert the class-specific table into a matrix:
+#
+# rows    = features
+# columns = TWF / HDF / PWF / OSF / RNF
+#
+# This makes it easier to compare which features are most
+# influential for each failure type.
+
+class_plot_df = (
+    class_importance_df
+    .pivot(
+        index="Feature",
+        columns="FailureType",
+        values="MeanAbsSHAP",
+    )
+)
+
+
+# Keep the same failure-class order used by the model.
+
+class_plot_df = class_plot_df[
+    failure_types
+]
+
+
+class_plot_df.plot(
+    kind="bar",
+    figsize=(
+        12,
+        7,
+    ),
+)
+
+
+plt.xlabel(
+    "Feature"
+)
+
+plt.ylabel(
+    "Mean Absolute SHAP Value"
+)
+
+plt.title(
+    "SHAP Feature Importance by Failure Type"
+)
+
+
+plt.xticks(
+    rotation=35,
+    ha="right",
+)
+
+
+plt.legend(
+    title="Failure Type"
+)
+
+
+plt.tight_layout()
+
+
+class_plot_path = (
+    RESULTS_DIR
+    / "shap_feature_importance_by_failure_type.png"
+)
+
+
+plt.savefig(
+    class_plot_path,
+    dpi=300,
+    bbox_inches="tight",
+)
+
+plt.close()
+
+
+print(
+    f"✓ Failure-type SHAP plot saved: "
+    f"{class_plot_path.name}"
+)
+
+
+print(
+    "\n✓ SHAP visualizations created successfully."
+)
+
+
+# ============================================================
+# 15. VERIFY OUTPUT FILES
 # ============================================================
 
 expected_files = [
@@ -971,6 +1122,8 @@ expected_files = [
     global_transformed_path,
     class_importance_path,
     local_path,
+    global_plot_path,
+    class_plot_path,
 ]
 
 
@@ -995,7 +1148,7 @@ for output_file in expected_files:
 
 
 # ============================================================
-# 15. FINAL SUMMARY
+# 16. FINAL SUMMARY
 # ============================================================
 
 print("\n" + "=" * 80)
@@ -1028,6 +1181,18 @@ print(
 
 
 print(
+    f"\nGlobal SHAP plot:\n"
+    f"{global_plot_path}"
+)
+
+
+print(
+    f"\nFailure-type SHAP plot:\n"
+    f"{class_plot_path}"
+)
+
+
+print(
     "\n✓ Global explanation complete."
 )
 
@@ -1037,6 +1202,10 @@ print(
 
 print(
     "✓ Local explanation complete."
+)
+
+print(
+    "✓ SHAP visualizations complete."
 )
 
 print(
@@ -1052,5 +1221,6 @@ print(
 
 print(
     "\nThe final XGBoost diagnosis model "
-    "now supports SHAP-based explainability."
+    "now supports SHAP-based explainability "
+    "and visualization."
 )
