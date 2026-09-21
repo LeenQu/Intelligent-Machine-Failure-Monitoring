@@ -1,0 +1,2 @@
+threshold,threshold_selection_rule,minimum_validation_recall,validation_precision,validation_recall,validation_f1,test_precision,test_recall,test_f1,test_roc_auc,test_pr_auc,tn,fp,fn,tp,train_original_rows,train_ros_rows,validation_rows,test_rows
+0.56,"Recall >= 80%, then highest F1",0.8,0.5729166666666666,0.8088235294117647,0.6707317073170732,0.54,0.7941176470588235,0.6428571428571429,0.9804834977469249,0.7822540374795941,1886,46,14,54,6000,11594,2000,2000
