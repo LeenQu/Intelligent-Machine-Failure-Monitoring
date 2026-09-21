@@ -1,0 +1,9 @@
+TransformedFeature,MeanAbsSHAP,OriginalFeature
+Air temperature [K],0.7039968,Air temperature [K]
+Process temperature [K],0.38614994,Process temperature [K]
+Rotational speed [rpm],1.1212031,Rotational speed [rpm]
+Torque [Nm],1.6457572,Torque [Nm]
+Tool wear [min],1.6592112,Tool wear [min]
+Type_H,0.00065812346,Type
+Type_L,0.035065673,Type
+Type_M,0.020488914,Type

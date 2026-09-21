@@ -1,0 +1,7 @@
+Rank,OriginalFeature,MeanAbsSHAP
+1,Tool wear [min],1.6592112
+2,Torque [Nm],1.6457572
+3,Rotational speed [rpm],1.1212031
+4,Air temperature [K],0.7039968
+5,Process temperature [K],0.38614994
+6,Type,0.056212712
