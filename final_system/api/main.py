@@ -16,7 +16,14 @@ from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
-MODEL_PATH = (
+FAILURE_DETECTOR_PATH = (
+    BASE_DIR
+    / "final_system"
+    / "models"
+    / "machine_failure_xgboost.joblib"
+)
+
+FAILURE_DIAGNOSIS_PATH = (
     BASE_DIR
     / "final_system"
     / "models"
@@ -25,30 +32,70 @@ MODEL_PATH = (
 
 
 # ============================================================
-# LOAD FINAL MODEL
+# LOAD STAGE 1
+# MACHINE FAILURE DETECTOR
 # ============================================================
 
-model_bundle = joblib.load(MODEL_PATH)
+failure_detector_bundle = joblib.load(
+    FAILURE_DETECTOR_PATH
+)
 
-pipeline = model_bundle["pipeline"]
-id_to_label = model_bundle["id_to_label"]
-failure_types = model_bundle["failure_types"]
+failure_detector = failure_detector_bundle[
+    "pipeline"
+]
 
-preprocessor = pipeline.named_steps["preprocessor"]
-classifier = pipeline.named_steps["classifier"]
+failure_threshold = float(
+    failure_detector_bundle["threshold"]
+)
+
+
+# ============================================================
+# LOAD STAGE 2
+# FAILURE TYPE DIAGNOSIS MODEL
+# ============================================================
+
+diagnosis_bundle = joblib.load(
+    FAILURE_DIAGNOSIS_PATH
+)
+
+diagnosis_pipeline = diagnosis_bundle[
+    "pipeline"
+]
+
+id_to_label = diagnosis_bundle[
+    "id_to_label"
+]
+
+failure_types = diagnosis_bundle[
+    "failure_types"
+]
+
+diagnosis_preprocessor = (
+    diagnosis_pipeline.named_steps[
+        "preprocessor"
+    ]
+)
+
+diagnosis_classifier = (
+    diagnosis_pipeline.named_steps[
+        "classifier"
+    ]
+)
 
 
 # ============================================================
 # PREPARE SHAP EXPLAINER
+# STAGE 2 ONLY
 # ============================================================
 
-explainer = shap.TreeExplainer(classifier)
+explainer = shap.TreeExplainer(
+    diagnosis_classifier
+)
 
-
-# Get transformed feature names from the saved preprocessor.
 
 transformed_feature_names = (
-    preprocessor.get_feature_names_out()
+    diagnosis_preprocessor
+    .get_feature_names_out()
 )
 
 
@@ -62,14 +109,14 @@ for name in transformed_feature_names:
     clean_feature_names.append(name)
 
 
-# XGBoost does not accept some characters such as [, ] and <
-# in feature names when SHAP internally creates a DMatrix.
-#
-# Therefore, safe internal names are used for SHAP.
+# XGBoost does not accept some special characters
+# when SHAP internally creates a DMatrix.
 
 safe_feature_names = []
 
-for index, feature in enumerate(clean_feature_names):
+for index, feature in enumerate(
+    clean_feature_names
+):
 
     safe_name = (
         feature
@@ -81,26 +128,35 @@ for index, feature in enumerate(clean_feature_names):
         .replace("/", "_")
     )
 
-    safe_name = f"f{index}_{safe_name}"
+    safe_name = (
+        f"f{index}_{safe_name}"
+    )
 
-    safe_feature_names.append(safe_name)
+    safe_feature_names.append(
+        safe_name
+    )
 
 
-# Map transformed features back to the six original inputs.
-#
-# Type_H / Type_L / Type_M
-# are aggregated back into Type.
+# Map transformed Type columns back to
+# the original Type input.
 
-def get_original_feature(feature_name):
+def get_original_feature(
+    feature_name
+):
 
-    if feature_name.startswith("Type_"):
+    if feature_name.startswith(
+        "Type_"
+    ):
         return "Type"
 
     return feature_name
 
 
 feature_mapping = {
-    feature: get_original_feature(feature)
+    feature:
+        get_original_feature(
+            feature
+        )
     for feature in clean_feature_names
 }
 
@@ -110,12 +166,16 @@ feature_mapping = {
 # ============================================================
 
 app = FastAPI(
-    title="Intelligent Machine Failure Monitoring API",
-    description=(
-        "Backend API for the Intelligent Machine Failure "
-        "Monitoring and Health Assessment System."
+    title=(
+        "Intelligent Machine Failure "
+        "Monitoring API"
     ),
-    version="1.0.0",
+    description=(
+        "Two-stage backend API for machine "
+        "failure detection, failure diagnosis, "
+        "and SHAP explainability."
+    ),
+    version="2.0.0",
 )
 
 
@@ -135,7 +195,11 @@ class MachineReading(BaseModel):
         examples=["local_simulator"],
     )
 
-    product_type: Literal["L", "M", "H"]
+    product_type: Literal[
+        "L",
+        "M",
+        "H",
+    ]
 
     air_temperature: float
 
@@ -161,12 +225,16 @@ def root():
             "Monitoring System"
         ),
         "status": "running",
-        "version": "1.0.0",
+        "version": "2.0.0",
+        "architecture": (
+            "Two-stage failure detection "
+            "and diagnosis"
+        ),
     }
 
 
 # ============================================================
-# HEALTH CHECK ENDPOINT
+# HEALTH CHECK
 # ============================================================
 
 @app.get("/health")
@@ -175,9 +243,26 @@ def health_check():
     return {
         "status": "healthy",
         "api": "online",
-        "model_loaded": True,
-        "shap_loaded": True,
-        "failure_types": failure_types,
+
+        "stage_1": {
+            "model_loaded": True,
+            "task": (
+                "Normal vs Failure"
+            ),
+            "threshold":
+                failure_threshold,
+        },
+
+        "stage_2": {
+            "model_loaded": True,
+            "task": (
+                "Failure Type Diagnosis"
+            ),
+            "failure_types":
+                failure_types,
+            "shap_loaded":
+                True,
+        },
     }
 
 
@@ -186,10 +271,12 @@ def health_check():
 # ============================================================
 
 @app.post("/predict")
-def predict_failure(reading: MachineReading):
+def predict_failure(
+    reading: MachineReading
+):
 
     # --------------------------------------------------------
-    # 1. CREATE MODEL INPUT
+    # 1. CREATE INPUT
     # --------------------------------------------------------
 
     input_df = pd.DataFrame(
@@ -217,79 +304,165 @@ def predict_failure(reading: MachineReading):
     )
 
 
+    # ========================================================
+    # STAGE 1
+    # MACHINE FAILURE DETECTION
+    # ========================================================
+
+    failure_probability = float(
+        failure_detector
+        .predict_proba(
+            input_df
+        )[0, 1]
+    )
+
+    machine_failure_detected = (
+        failure_probability
+        >= failure_threshold
+    )
+
+
     # --------------------------------------------------------
-    # 2. MODEL PREDICTION
+    # NORMAL MACHINE
+    #
+    # Stop here.
+    # Stage 2 must NOT classify a normal machine
+    # as one of the five failure types.
     # --------------------------------------------------------
 
+    if not machine_failure_detected:
+
+        return {
+            "machine_id":
+                reading.machine_id,
+
+            "source":
+                reading.source,
+
+            "machine_status":
+                "NORMAL",
+
+            "failure_detected":
+                False,
+
+            "failure_probability":
+                round(
+                    failure_probability,
+                    6,
+                ),
+
+            "failure_threshold":
+                round(
+                    failure_threshold,
+                    2,
+                ),
+
+            "predicted_failure_type":
+                None,
+
+            "diagnosis_confidence":
+                None,
+
+            "class_probabilities":
+                None,
+
+            "top_explanations":
+                None,
+        }
+
+
+    # ========================================================
+    # STAGE 2
+    # FAILURE TYPE DIAGNOSIS
+    # ========================================================
+
     predicted_id = int(
-        pipeline.predict(input_df)[0]
+        diagnosis_pipeline
+        .predict(
+            input_df
+        )[0]
     )
 
 
     probabilities = (
-        pipeline.predict_proba(input_df)[0]
+        diagnosis_pipeline
+        .predict_proba(
+            input_df
+        )[0]
     )
 
 
     predicted_failure_type = (
-        id_to_label[predicted_id]
+        id_to_label[
+            predicted_id
+        ]
     )
 
 
-    confidence = float(
-        probabilities[predicted_id]
+    diagnosis_confidence = float(
+        probabilities[
+            predicted_id
+        ]
     )
 
 
     # --------------------------------------------------------
-    # 3. CLASS PROBABILITIES
+    # CLASS PROBABILITIES
     # --------------------------------------------------------
 
     class_probabilities = {}
-
 
     for class_id, probability in enumerate(
         probabilities
     ):
 
-        class_name = id_to_label[class_id]
+        class_name = (
+            id_to_label[
+                class_id
+            ]
+        )
 
-        class_probabilities[class_name] = round(
+        class_probabilities[
+            class_name
+        ] = round(
             float(probability),
             6,
         )
 
 
-    # --------------------------------------------------------
-    # 4. TRANSFORM INPUT FOR SHAP
-    # --------------------------------------------------------
+    # ========================================================
+    # SHAP EXPLAINABILITY
+    # ========================================================
 
     transformed_input = (
-        preprocessor.transform(input_df)
+        diagnosis_preprocessor
+        .transform(
+            input_df
+        )
     )
 
 
-    transformed_input_df = pd.DataFrame(
-        transformed_input,
-        columns=safe_feature_names,
+    transformed_input_df = (
+        pd.DataFrame(
+            transformed_input,
+            columns=
+                safe_feature_names,
+        )
     )
 
-
-    # --------------------------------------------------------
-    # 5. CALCULATE SHAP VALUES
-    # --------------------------------------------------------
 
     shap_result = explainer(
         transformed_input_df
     )
 
+    shap_values = (
+        shap_result.values
+    )
 
-    shap_values = shap_result.values
 
-
-    # Expected shape:
+    # Expected modern format:
     #
-    # (1 sample, 8 transformed features, 5 classes)
+    # (samples, features, classes)
 
     if shap_values.ndim != 3:
 
@@ -308,13 +481,11 @@ def predict_failure(reading: MachineReading):
     )
 
 
-    # Modern SHAP format:
-    # (samples, features, classes)
-
     if (
         shap_values.shape[1]
         == number_of_features
-        and shap_values.shape[2]
+        and
+        shap_values.shape[2]
         == number_of_classes
     ):
 
@@ -322,12 +493,14 @@ def predict_failure(reading: MachineReading):
 
 
     # Alternative format:
+    #
     # (samples, classes, features)
 
     elif (
         shap_values.shape[1]
         == number_of_classes
-        and shap_values.shape[2]
+        and
+        shap_values.shape[2]
         == number_of_features
     ):
 
@@ -340,42 +513,53 @@ def predict_failure(reading: MachineReading):
     else:
 
         raise RuntimeError(
-            "Could not determine SHAP dimensions. "
-            f"Received: {shap_values.shape}"
+            "Could not determine SHAP "
+            "dimensions. "
+            f"Received: "
+            f"{shap_values.shape}"
         )
 
 
     # --------------------------------------------------------
-    # 6. GET SHAP VALUES FOR PREDICTED CLASS
+    # SHAP VALUES FOR PREDICTED FAILURE TYPE
     # --------------------------------------------------------
 
-    predicted_class_shap = shap_3d[
-        0,
-        :,
-        predicted_id,
-    ]
+    predicted_class_shap = (
+        shap_3d[
+            0,
+            :,
+            predicted_id,
+        ]
+    )
 
 
-    transformed_explanation_df = pd.DataFrame(
-        {
-            "TransformedFeature":
-                clean_feature_names,
+    transformed_explanation_df = (
+        pd.DataFrame(
+            {
+                "TransformedFeature":
+                    clean_feature_names,
 
-            "SHAPValue":
-                predicted_class_shap,
-        }
+                "SHAPValue":
+                    predicted_class_shap,
+            }
+        )
     )
 
 
     transformed_explanation_df[
         "Feature"
-    ] = transformed_explanation_df[
-        "TransformedFeature"
-    ].map(feature_mapping)
+    ] = (
+        transformed_explanation_df[
+            "TransformedFeature"
+        ]
+        .map(
+            feature_mapping
+        )
+    )
 
 
     # --------------------------------------------------------
-    # 7. AGGREGATE TYPE_H / TYPE_L / TYPE_M
+    # AGGREGATE TYPE_H / TYPE_L / TYPE_M
     # --------------------------------------------------------
 
     explanation_df = (
@@ -388,8 +572,12 @@ def predict_failure(reading: MachineReading):
     )
 
 
-    explanation_df["AbsoluteSHAP"] = (
-        explanation_df["SHAPValue"].abs()
+    explanation_df[
+        "AbsoluteSHAP"
+    ] = (
+        explanation_df[
+            "SHAPValue"
+        ].abs()
     )
 
 
@@ -399,19 +587,24 @@ def predict_failure(reading: MachineReading):
             "AbsoluteSHAP",
             ascending=False,
         )
-        .reset_index(drop=True)
+        .reset_index(
+            drop=True
+        )
     )
 
 
     # --------------------------------------------------------
-    # 8. GET TOP 3 LOCAL EXPLANATIONS
+    # TOP 3 LOCAL EXPLANATIONS
     # --------------------------------------------------------
 
     top_explanations = []
 
-
-    for row in explanation_df.head(3).itertuples(
-        index=False
+    for row in (
+        explanation_df
+        .head(3)
+        .itertuples(
+            index=False
+        )
     ):
 
         shap_value = float(
@@ -433,9 +626,7 @@ def predict_failure(reading: MachineReading):
 
         else:
 
-            direction = (
-                "neutral"
-            )
+            direction = "neutral"
 
 
         top_explanations.append(
@@ -455,9 +646,9 @@ def predict_failure(reading: MachineReading):
         )
 
 
-    # --------------------------------------------------------
-    # 9. RETURN FINAL API RESPONSE
-    # --------------------------------------------------------
+    # ========================================================
+    # FINAL FAILURE RESPONSE
+    # ========================================================
 
     return {
         "machine_id":
@@ -466,12 +657,30 @@ def predict_failure(reading: MachineReading):
         "source":
             reading.source,
 
+        "machine_status":
+            "FAILURE",
+
+        "failure_detected":
+            True,
+
+        "failure_probability":
+            round(
+                failure_probability,
+                6,
+            ),
+
+        "failure_threshold":
+            round(
+                failure_threshold,
+                2,
+            ),
+
         "predicted_failure_type":
             predicted_failure_type,
 
-        "confidence":
+        "diagnosis_confidence":
             round(
-                confidence,
+                diagnosis_confidence,
                 6,
             ),
 
