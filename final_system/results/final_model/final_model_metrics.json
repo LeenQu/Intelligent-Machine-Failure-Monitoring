@@ -1,0 +1,53 @@
+{
+    "model": "XGBoost",
+    "task": "Multiclass Failure Diagnosis",
+    "training_method": "SMOTENC 5K",
+    "training_records": 5000,
+    "evaluation_records": 81,
+    "accuracy": 0.9506172839506173,
+    "macro_precision": 0.9618181818181817,
+    "macro_recall": 0.9284210526315789,
+    "macro_f1": 0.9405847953216373,
+    "weighted_f1": 0.949612714914859,
+    "features": [
+        "Type",
+        "Air temperature [K]",
+        "Process temperature [K]",
+        "Rotational speed [rpm]",
+        "Torque [Nm]",
+        "Tool wear [min]"
+    ],
+    "failure_types": [
+        "TWF",
+        "HDF",
+        "PWF",
+        "OSF",
+        "RNF"
+    ],
+    "label_to_id": {
+        "TWF": 0,
+        "HDF": 1,
+        "PWF": 2,
+        "OSF": 3,
+        "RNF": 4
+    },
+    "id_to_label": {
+        "0": "TWF",
+        "1": "HDF",
+        "2": "PWF",
+        "3": "OSF",
+        "4": "RNF"
+    },
+    "random_state": 42,
+    "xgboost_parameters": {
+        "objective": "multi:softprob",
+        "num_class": 5,
+        "n_estimators": 250,
+        "max_depth": 4,
+        "learning_rate": 0.05,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "eval_metric": "mlogloss",
+        "n_jobs": -1
+    }
+}
