@@ -1,0 +1,6 @@
+training_data,model,failure_type,precision,recall,f1_score,support
+Original Real,RandomForest,TWF,0.8888888888888888,0.8,0.8421052631578947,10
+Original Real,RandomForest,HDF,0.84375,1.0,0.9152542372881356,27
+Original Real,RandomForest,PWF,0.8260869565217391,0.95,0.8837209302325582,20
+Original Real,RandomForest,OSF,0.8823529411764706,0.7894736842105263,0.8333333333333334,19
+Original Real,RandomForest,RNF,0.0,0.0,0.0,5
