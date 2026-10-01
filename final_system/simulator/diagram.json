@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "author": "Graduation Project Team",
+  "editor": "wokwi",
+
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 249.6,
+      "left": 216.04,
+      "attrs": {}
+    },
+
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd1",
+      "top": -15.77,
+      "left": -3.2,
+      "attrs": {}
+    },
+
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot1",
+      "top": -120.0,
+      "left": -150.0,
+      "attrs": {
+        "label": "Air Temperature (K)"
+      }
+    },
+
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot2",
+      "top": -60.0,
+      "left": -150.0,
+      "attrs": {
+        "label": "Process Temperature (K)"
+      }
+    },
+
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot3",
+      "top": 0.0,
+      "left": -150.0,
+      "attrs": {
+        "label": "Rotational Speed (RPM)"
+      }
+    },
+
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot4",
+      "top": 60.0,
+      "left": -150.0,
+      "attrs": {
+        "label": "Torque (Nm)"
+      }
+    },
+
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot5",
+      "top": 120.0,
+      "left": -150.0,
+      "attrs": {
+        "label": "Tool Wear (min)"
+      }
+    },
+
+    {
+      "type": "wokwi-rgb-led",
+      "id": "rgb1",
+      "top": 110.0,
+      "left": 430.0,
+      "attrs": {
+        "common": "anode"
+      }
+    },
+
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnL",
+      "top": 210.0,
+      "left": -150.0,
+      "attrs": {
+        "label": "Type L"
+      }
+    },
+
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnM",
+      "top": 270.0,
+      "left": -150.0,
+      "attrs": {
+        "label": "Type M"
+      }
+    },
+
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnH",
+      "top": 330.0,
+      "left": -150.0,
+      "attrs": {
+        "label": "Type H"
+      }
+    }
+  ],
+
+  "connections": [
+
+    [ "lcd1:VSS", "esp:GND.1", "green", [ "v0" ] ],
+    [ "lcd1:VDD", "esp:5V", "green", [ "v0" ] ],
+    [ "lcd1:V0", "esp:GND.1", "green", [ "v0" ] ],
+    [ "lcd1:RS", "esp:14", "green", [ "v0" ] ],
+    [ "lcd1:RW", "esp:GND.1", "green", [ "v0" ] ],
+    [ "lcd1:E", "esp:27", "green", [ "v0" ] ],
+    [ "lcd1:D4", "esp:26", "green", [ "v0" ] ],
+    [ "lcd1:D5", "esp:25", "green", [ "v0" ] ],
+    [ "lcd1:D6", "esp:33", "green", [ "v0" ] ],
+    [ "lcd1:D7", "esp:32", "green", [ "v0" ] ],
+    [ "lcd1:A", "esp:3V3", "green", [ "v0" ] ],
+    [ "lcd1:K", "esp:GND.1", "green", [ "v0" ] ],
+
+
+    [ "pot1:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "pot1:GND", "esp:GND.2", "black", [ "v0" ] ],
+    [ "pot1:SIG", "esp:34", "green", [ "v0" ] ],
+
+    [ "pot2:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "pot2:GND", "esp:GND.2", "black", [ "v0" ] ],
+    [ "pot2:SIG", "esp:35", "blue", [ "v0" ] ],
+
+    [ "pot3:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "pot3:GND", "esp:GND.2", "black", [ "v0" ] ],
+    [ "pot3:SIG", "esp:36", "orange", [ "v0" ] ],
+
+    [ "pot4:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "pot4:GND", "esp:GND.2", "black", [ "v0" ] ],
+    [ "pot4:SIG", "esp:39", "purple", [ "v0" ] ],
+
+    [ "pot5:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "pot5:GND", "esp:GND.2", "black", [ "v0" ] ],
+    [ "pot5:SIG", "esp:4", "yellow", [ "v0" ] ],
+
+
+    [ "rgb1:R", "esp:22", "red", [ "v0" ] ],
+    [ "rgb1:G", "esp:23", "green", [ "v0" ] ],
+    [ "rgb1:B", "esp:19", "blue", [ "v0" ] ],
+    [ "rgb1:COM", "esp:3V3", "black", [ "v0" ] ]
+  ],
+
+  "dependencies": {}
+}

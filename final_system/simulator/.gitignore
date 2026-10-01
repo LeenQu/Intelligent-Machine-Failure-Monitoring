@@ -1,0 +1,5 @@
+.pio/
+src/secrets.h
+secrets.ini
+firmware.bin
+firmware.elf

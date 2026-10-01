@@ -23,3 +23,12 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.log
+
+secrets.ini
+.pio/
+
+src/secrets.h
+secrets.ini
+firmware.bin
+firmware.elf
+.pio/
