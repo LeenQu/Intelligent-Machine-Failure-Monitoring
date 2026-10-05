@@ -9,6 +9,11 @@ import shap
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
+from final_system.database.db import (
+    save_sensor_reading,
+    save_prediction,
+)
+
 
 # ============================================================
 # PATHS
@@ -92,12 +97,10 @@ explainer = shap.TreeExplainer(
     diagnosis_classifier
 )
 
-
 transformed_feature_names = (
     diagnosis_preprocessor
     .get_feature_names_out()
 )
-
 
 clean_feature_names = []
 
@@ -173,9 +176,10 @@ app = FastAPI(
     description=(
         "Two-stage backend API for machine "
         "failure detection, failure diagnosis, "
-        "and SHAP explainability."
+        "SHAP explainability, risk assessment, "
+        "and database storage."
     ),
-    version="2.0.0",
+    version="2.1.0",
 )
 
 
@@ -213,6 +217,29 @@ class MachineReading(BaseModel):
 
 
 # ============================================================
+# RISK LEVEL
+# ============================================================
+
+def calculate_risk_level(
+    rotational_speed,
+    torque,
+    tool_wear,
+):
+
+    if (
+        torque > 60
+        or tool_wear > 200
+        or rotational_speed < 1300
+    ):
+        return "HIGH"
+
+    if torque >= 45:
+        return "MEDIUM"
+
+    return "LOW"
+
+
+# ============================================================
 # ROOT ENDPOINT
 # ============================================================
 
@@ -225,7 +252,7 @@ def root():
             "Monitoring System"
         ),
         "status": "running",
-        "version": "2.0.0",
+        "version": "2.1.0",
         "architecture": (
             "Two-stage failure detection "
             "and diagnosis"
@@ -261,6 +288,16 @@ def health_check():
             "failure_types":
                 failure_types,
             "shap_loaded":
+                True,
+        },
+
+        "database": {
+            "integration":
+                True,
+        },
+
+        "risk_assessment": {
+            "enabled":
                 True,
         },
     }
@@ -304,6 +341,51 @@ def predict_failure(
     )
 
 
+    # --------------------------------------------------------
+    # 2. CALCULATE RISK LEVEL
+    # --------------------------------------------------------
+
+    risk_level = calculate_risk_level(
+        rotational_speed=
+            reading.rotational_speed,
+        torque=
+            reading.torque,
+        tool_wear=
+            reading.tool_wear,
+    )
+
+
+    # --------------------------------------------------------
+    # 3. SAVE SENSOR READING
+    # --------------------------------------------------------
+
+    sensor_reading_id = save_sensor_reading(
+        machine_id=
+            reading.machine_id,
+
+        source=
+            reading.source,
+
+        product_type=
+            reading.product_type,
+
+        air_temperature=
+            reading.air_temperature,
+
+        process_temperature=
+            reading.process_temperature,
+
+        rotational_speed=
+            reading.rotational_speed,
+
+        torque=
+            reading.torque,
+
+        tool_wear=
+            reading.tool_wear,
+    )
+
+
     # ========================================================
     # STAGE 1
     # MACHINE FAILURE DETECTION
@@ -332,6 +414,29 @@ def predict_failure(
 
     if not machine_failure_detected:
 
+        prediction_id = save_prediction(
+            sensor_reading_id=
+                sensor_reading_id,
+
+            prediction=
+                "NORMAL",
+
+            failure_probability=
+                failure_probability,
+
+            failure_type=
+                None,
+
+            shap_values=
+                None,
+
+            risk_level=
+                risk_level,
+
+            diagnosis_confidence=
+                None,
+        )
+
         return {
             "machine_id":
                 reading.machine_id,
@@ -339,8 +444,17 @@ def predict_failure(
             "source":
                 reading.source,
 
+            "sensor_reading_id":
+                sensor_reading_id,
+
+            "prediction_id":
+                prediction_id,
+
             "machine_status":
                 "NORMAL",
+
+            "risk_level":
+                risk_level,
 
             "failure_detected":
                 False,
@@ -383,7 +497,6 @@ def predict_failure(
         )[0]
     )
 
-
     probabilities = (
         diagnosis_pipeline
         .predict_proba(
@@ -391,13 +504,11 @@ def predict_failure(
         )[0]
     )
 
-
     predicted_failure_type = (
         id_to_label[
             predicted_id
         ]
     )
-
 
     diagnosis_confidence = float(
         probabilities[
@@ -441,7 +552,6 @@ def predict_failure(
         )
     )
 
-
     transformed_input_df = (
         pd.DataFrame(
             transformed_input,
@@ -449,7 +559,6 @@ def predict_failure(
                 safe_feature_names,
         )
     )
-
 
     shap_result = explainer(
         transformed_input_df
@@ -611,7 +720,6 @@ def predict_failure(
             row.SHAPValue
         )
 
-
         if shap_value > 0:
 
             direction = (
@@ -646,6 +754,34 @@ def predict_failure(
         )
 
 
+    # --------------------------------------------------------
+    # SAVE FAILURE PREDICTION
+    # --------------------------------------------------------
+
+    prediction_id = save_prediction(
+        sensor_reading_id=
+            sensor_reading_id,
+
+        prediction=
+            "FAILURE",
+
+        failure_probability=
+            failure_probability,
+
+        failure_type=
+            predicted_failure_type,
+
+        shap_values=
+            top_explanations,
+
+        risk_level=
+            risk_level,
+
+        diagnosis_confidence=
+            diagnosis_confidence,
+    )
+
+
     # ========================================================
     # FINAL FAILURE RESPONSE
     # ========================================================
@@ -657,8 +793,17 @@ def predict_failure(
         "source":
             reading.source,
 
+        "sensor_reading_id":
+            sensor_reading_id,
+
+        "prediction_id":
+            prediction_id,
+
         "machine_status":
             "FAILURE",
+
+        "risk_level":
+            risk_level,
 
         "failure_detected":
             True,
