@@ -2,3 +2,6 @@
 version = 1
 firmware = 'firmware.bin'
 elf = 'firmware.elf'
+
+[serial]
+baud = 115200

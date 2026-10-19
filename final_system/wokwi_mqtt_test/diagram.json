@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "author": "Graduation Project Team",
+  "editor": "wokwi",
+
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+
+    { "type": "wokwi-lcd1602", "id": "lcd1", "top": -190, "left": 130, "attrs": { "pins": "full" } },
+
+    { "type": "wokwi-potentiometer", "id": "pot1", "top": -80, "left": -250, "attrs": { "value": "200" } },
+    { "type": "wokwi-potentiometer", "id": "pot2", "top": 20, "left": -250, "attrs": { "value": "400" } },
+    { "type": "wokwi-potentiometer", "id": "pot3", "top": 120, "left": -250, "attrs": { "value": "600" } },
+    { "type": "wokwi-potentiometer", "id": "pot4", "top": 220, "left": -250, "attrs": { "value": "500" } },
+    { "type": "wokwi-potentiometer", "id": "pot5", "top": 320, "left": -250, "attrs": { "value": "300" } },
+
+    { "type": "wokwi-text", "id": "label1", "top": -50, "left": -420, "attrs": { "text": "Air Temperature" } },
+    { "type": "wokwi-text", "id": "label2", "top": 50, "left": -420, "attrs": { "text": "Process Temperature" } },
+    { "type": "wokwi-text", "id": "label3", "top": 150, "left": -420, "attrs": { "text": "Rotational Speed" } },
+    { "type": "wokwi-text", "id": "label4", "top": 250, "left": -420, "attrs": { "text": "Torque" } },
+    { "type": "wokwi-text", "id": "label5", "top": 350, "left": -420, "attrs": { "text": "Tool Wear" } },
+
+    { "type": "wokwi-rgb-led", "id": "rgb1", "top": 110, "left": 430, "attrs": { "common": "anode" } }
+  ],
+
+  "connections": [
+    ["lcd1:VSS", "esp:GND.1", "black", []],
+    ["lcd1:VDD", "esp:5V", "red", []],
+    ["lcd1:RW", "esp:GND.1", "black", []],
+
+    ["lcd1:RS", "esp:14", "green", []],
+    ["lcd1:E", "esp:27", "green", []],
+    ["lcd1:D4", "esp:26", "green", []],
+    ["lcd1:D5", "esp:25", "green", []],
+    ["lcd1:D6", "esp:18", "green", []],
+    ["lcd1:D7", "esp:17", "green", []],
+
+    ["lcd1:A", "esp:5V", "red", []],
+    ["lcd1:K", "esp:GND.1", "black", []],
+
+    ["pot1:VCC", "esp:3V3", "red", []],
+    ["pot1:GND", "esp:GND.1", "black", []],
+    ["pot1:SIG", "esp:32", "green", []],
+
+    ["pot2:VCC", "esp:3V3", "red", []],
+    ["pot2:GND", "esp:GND.1", "black", []],
+    ["pot2:SIG", "esp:33", "green", []],
+
+    ["pot3:VCC", "esp:3V3", "red", []],
+    ["pot3:GND", "esp:GND.1", "black", []],
+    ["pot3:SIG", "esp:34", "green", []],
+
+    ["pot4:VCC", "esp:3V3", "red", []],
+    ["pot4:GND", "esp:GND.1", "black", []],
+    ["pot4:SIG", "esp:35", "green", []],
+
+    ["pot5:VCC", "esp:3V3", "red", []],
+    ["pot5:GND", "esp:GND.1", "black", []],
+    ["pot5:SIG", "esp:13", "green", []],
+
+    ["rgb1:R", "esp:22", "red", []],
+    ["rgb1:G", "esp:23", "green", []],
+    ["rgb1:B", "esp:19", "blue", []],
+    ["rgb1:COM", "esp:3V3", "red", []]
+  ]
+}
