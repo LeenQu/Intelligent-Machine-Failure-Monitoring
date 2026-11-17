@@ -1,0 +1,137 @@
+
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[margin=0.72in]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{array}
+\usepackage{tabularx}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\renewcommand{\familydefault}{\sfdefault}
+\renewcommand{\arraystretch}{1.25}
+
+% Report colors
+\definecolor{DeepNavy}{HTML}{17324D}
+\definecolor{TextDark}{HTML}{243746}
+\definecolor{TextMuted}{HTML}{586B79}
+\definecolor{LineGray}{HTML}{CBD5E1}
+\definecolor{LightBlue}{HTML}{EAF1F6}
+\definecolor{LightRow}{HTML}{F6F9FB}
+\definecolor{AlertRed}{HTML}{C62828}
+\definecolor{LightRed}{HTML}{FDECEC}
+
+\newcommand{\reportsection}[1]{%
+  \par\vspace{11pt}%
+  {\large\bfseries\color{DeepNavy}#1}\par\vspace{4pt}%
+  {\color{LineGray}\hrule}\vspace{8pt}%
+}
+
+\begin{document}
+\color{TextDark}
+
+% HEADER
+\noindent\colorbox{DeepNavy}{%
+  \parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+    \vspace{10pt}\hspace{10pt}%
+    {\color{white}\fontsize{21}{25}\selectfont\bfseries Machine Failure Report}\par
+    \vspace{4pt}\hspace{10pt}%
+    {\color{white}\normalsize Machine Health Monitoring System}\par
+    \vspace{9pt}%
+  }%
+}
+
+\vspace{9pt}
+\noindent\colorbox{LightRed}{%
+  \parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+    \vspace{7pt}\hspace{10pt}%
+    {\color{AlertRed}\large\bfseries FAILURE DETECTED}%
+    \hfill {\color{AlertRed}\bfseries {{FAILURE_PROBABILITY}}}%
+    \hspace{10pt}\vspace{7pt}%
+  }%
+}
+
+% MACHINE INFORMATION
+\reportsection{Machine Information}
+
+\begin{tabularx}{\textwidth}{@{}
+  >{\raggedright\arraybackslash\color{TextMuted}\bfseries}m{0.16\textwidth}
+  >{\raggedright\arraybackslash}m{0.27\textwidth}
+  >{\raggedright\arraybackslash\color{TextMuted}\bfseries}m{0.21\textwidth}
+  >{\raggedright\arraybackslash}m{0.23\textwidth}@{}}
+
+Machine ID & {{MACHINE_ID}} &
+Product Type & {{PRODUCT_TYPE}} \\[6pt]
+
+Report Time & {{REPORT_TIME}} &
+Machine Status & {\color{AlertRed}\bfseries {{MACHINE_STATUS}}} \\[6pt]
+
+Failure Type & {\bfseries {{FAILURE_TYPE}}} &
+Failure Probability & {\bfseries {{FAILURE_PROBABILITY}}} \\
+
+\end{tabularx}
+
+% SENSOR READINGS
+\reportsection{Sensor Readings}
+
+\begin{tabularx}{\textwidth}{@{}X >{\raggedleft\arraybackslash}p{0.25\textwidth}@{}}
+
+\rowcolor{LightBlue}
+\textbf{Sensor} & \textbf{Reading} \\[4pt]
+
+\rowcolor{LightRow}
+Air Temperature & {{AIR_TEMPERATURE}} K \\[3pt]
+
+Process Temperature & {{PROCESS_TEMPERATURE}} K \\[3pt]
+
+\rowcolor{LightRow}
+Rotational Speed & {{ROTATIONAL_SPEED}} RPM \\[3pt]
+
+Torque & {{TORQUE}} Nm \\[3pt]
+
+\rowcolor{LightRow}
+Tool Wear & {{TOOL_WEAR}} min \\[3pt]
+
+\end{tabularx}
+
+
+% AI EXPLANATION
+\reportsection{AI Explanation (SHAP)}
+
+\begingroup
+
+% Larger, more readable table
+\fontsize{14}{18}\selectfont
+\setlength{\tabcolsep}{25pt}
+\renewcommand{\arraystretch}{1.55}
+
+\begin{center}
+{{SHAP_TABLE}}
+\end{center}
+
+\endgroup
+
+
+% MAINTENANCE RECOMMENDATION
+\reportsection{Maintenance Recommendation}
+
+\noindent\colorbox{LightBlue}{%
+  \parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+    \vspace{9pt}\hspace{10pt}%
+    \parbox{\dimexpr\linewidth-20pt\relax}{%
+      \color{TextDark}\normalsize {{RECOMMENDATION}}%
+    }\par\vspace{9pt}%
+  }%
+}
+
+\vfill
+
+{\color{LineGray}\hrule}
+\vspace{5pt}
+
+{\footnotesize\color{TextMuted}
+Automatically generated failure report
+\hfill Machine Health Monitoring System}
+
+\end{document}
