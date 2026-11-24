@@ -1,0 +1,2 @@
+medium_threshold,high_threshold,test_records,low_count,medium_count,high_count,high_tp,high_fp,high_fn,high_tn,high_precision,high_recall,high_f1,total_alerts,detected_failures,missed_failures,alert_recall
+45,60,2000,1270,500,230,39,191,29,1741,0.16956521739130434,0.5735294117647058,0.26174496644295303,730,62,6,0.9117647058823529
