@@ -1,4 +1,8 @@
 
+# ============================================================
+# OLD VERSION - PRESERVED FOR REFERENCE
+# ============================================================
+
 # import random
 # import time
 # import requests
@@ -14,32 +18,32 @@
 
 # def generate_sensor_reading():
 #     """Generate simulated industrial machine sensor readings."""
-
-#     # Most readings represent normal operating conditions.
-#     # Occasionally generate a higher-risk scenario.
+#
 #     if random.random() < 0.20:
-#         scenario = random.choice(["low_speed", "high_torque", "high_wear"])
-
+#         scenario = random.choice(
+#             ["low_speed", "high_torque", "high_wear"]
+#         )
+#
 #         if scenario == "low_speed":
 #             rotational_speed = random.randint(1100, 1250)
 #             torque = round(random.uniform(25, 45), 2)
 #             tool_wear = random.randint(0, 180)
-
+#
 #         elif scenario == "high_torque":
 #             rotational_speed = random.randint(1350, 1800)
 #             torque = round(random.uniform(61, 75), 2)
 #             tool_wear = random.randint(0, 180)
-
+#
 #         else:
 #             rotational_speed = random.randint(1350, 1800)
 #             torque = round(random.uniform(25, 45), 2)
 #             tool_wear = random.randint(201, 250)
-
+#
 #     else:
 #         rotational_speed = random.randint(1400, 1800)
 #         torque = round(random.uniform(20, 44), 2)
 #         tool_wear = random.randint(0, 150)
-
+#
 #     return {
 #         "machine_id": MACHINE_ID,
 #         "source": "local_simulator",
@@ -50,8 +54,8 @@
 #         "torque": torque,
 #         "tool_wear": tool_wear,
 #     }
-
-
+#
+#
 # def run_simulator():
 #     print("=" * 50)
 #     print("INTELLIGENT MACHINE MONITORING")
@@ -59,37 +63,37 @@
 #     print("Sending readings every 5 seconds")
 #     print("Press Ctrl+C to stop")
 #     print("=" * 50)
-
+#
 #     reading_number = 0
-
+#
 #     try:
 #         while True:
 #             reading_number += 1
 #             sensor_data = generate_sensor_reading()
-
+#
 #             print(f"\n[{datetime.now():%H:%M:%S}]")
 #             print(f"Reading #{reading_number}")
 #             print("Sensor data:", sensor_data)
-
+#
 #             try:
 #                 response = requests.post(
 #                     API_URL,
 #                     json=sensor_data,
 #                     timeout=90
 #                 )
-
+#
 #                 print("HTTP Status:", response.status_code)
-
+#
 #                 if response.ok:
 #                     result = response.json()
-
+#
 #                     probability = result.get(
 #                         "failure_probability"
 #                     )
-
+#
 #                     if probability is not None:
 #                         probability = f"{probability * 100:.2f}%"
-
+#
 #                     print("Machine Status:",
 #                           result.get("machine_status"))
 #                     print("Risk Level:",
@@ -100,32 +104,29 @@
 #                           probability)
 #                     print("Failure Type:",
 #                           result.get("predicted_failure_type"))
-
+#
 #                     print("Prediction ID:",
 #                           result.get("prediction_id"))
-
+#
 #                 else:
 #                     print("API Error:", response.text)
-
+#
 #             except requests.exceptions.RequestException as error:
 #                 print("Connection Error:", error)
-
+#
 #             print("-" * 50)
 #             time.sleep(INTERVAL_SECONDS)
-
+#
 #     except KeyboardInterrupt:
 #         print("\nSimulator stopped.")
-
-
+#
+#
 # if __name__ == "__main__":
 #     run_simulator()
-
-# Lama's new code
 
 
 # ============================================================
 # IMPORTS
-# Import the libraries required by the simulator
 # ============================================================
 
 import random
@@ -141,12 +142,15 @@ from pathlib import Path
 from datetime import datetime
 
 from failure_reporting.report_generator import generate_report
-from failure_reporting.email_sender import send_failure_report
+
+from failure_reporting.email_sender import (
+    send_failure_report,
+    send_early_warning_email,
+)
 
 
 # ============================================================
 # ENVIRONMENT CONFIGURATION
-# Load ThingsBoard credentials from the .env file
 # ============================================================
 
 load_dotenv(Path(__file__).with_name(".env"))
@@ -158,13 +162,16 @@ THINGSBOARD_TOKEN = os.getenv("THINGSBOARD_TOKEN")
 
 # ============================================================
 # SYSTEM CONFIGURATION
-# Define API address and simulator settings
 # ============================================================
 
-API_URL = (
-    "https://intelligent-machine-failure-monitoring."
-    "onrender.com/predict"
-)
+# Original hosted API URL - preserved
+# API_URL = (
+#     "https://intelligent-machine-failure-monitoring."
+#     "onrender.com/predict"
+# )
+
+# Temporary local API URL for testing
+API_URL = "http://127.0.0.1:8000/predict"
 
 MACHINE_ID = "M-001"
 
@@ -180,30 +187,92 @@ RETRY_DELAY = 2
 
 # ============================================================
 # SENSOR DATA GENERATION
-# Generate simulated readings for the industrial machine
 # ============================================================
 
+# OLD VERSION - PRESERVED
+#
+# def generate_sensor_reading():
+#     """Generate simulated industrial machine sensor readings."""
+#
+#     risk_scenario = random.random()
+#
+#     # 70%: Normal operating conditions
+#     if risk_scenario < 0.70:
+#
+#         rotational_speed = random.randint(1400, 1800)
+#         torque = round(random.uniform(20, 44), 2)
+#         tool_wear = random.randint(0, 150)
+#
+#     # 15%: Medium-risk operating conditions
+#     elif risk_scenario < 0.85:
+#
+#         rotational_speed = random.randint(1400, 1800)
+#         torque = round(random.uniform(45, 60), 2)
+#         tool_wear = random.randint(0, 200)
+#
+#     # 15%: High-risk operating conditions
+#     else:
+#
+#         scenario = random.choice(
+#             ["low_speed", "high_torque", "high_wear"]
+#         )
+#
+#         if scenario == "low_speed":
+#             rotational_speed = random.randint(1100, 1250)
+#             torque = round(random.uniform(25, 45), 2)
+#             tool_wear = random.randint(0, 180)
+#
+#         elif scenario == "high_torque":
+#             rotational_speed = random.randint(1350, 1800)
+#             torque = round(random.uniform(61, 75), 2)
+#             tool_wear = random.randint(0, 180)
+#
+#         else:
+#             rotational_speed = random.randint(1350, 1800)
+#             torque = round(random.uniform(25, 45), 2)
+#             tool_wear = random.randint(201, 250)
+#
+#     return {
+#         "machine_id": MACHINE_ID,
+#         "source": "local_simulator",
+#         "product_type": random.choice(["L", "M", "H"]),
+#         "air_temperature": round(random.uniform(295, 304), 2),
+#         "process_temperature": round(random.uniform(305, 314), 2),
+#         "rotational_speed": rotational_speed,
+#         "torque": torque,
+#         "tool_wear": tool_wear,
+#     }
+
+
+# NEW VERSION - UPDATED RISK RULES
 
 def generate_sensor_reading():
-    """Generate simulated industrial machine sensor readings."""
+    """Generate sensor readings based on the updated risk rules."""
 
     risk_scenario = random.random()
 
-    # 70%: Normal operating conditions
+    # Default temperature readings
+    air_temperature = round(random.uniform(299, 301), 2)
+
+    process_temperature = round(
+        random.uniform(air_temperature + 9, air_temperature + 11), 2
+    )
+
+    # 70%: LOW risk
     if risk_scenario < 0.70:
 
         rotational_speed = random.randint(1400, 1800)
-        torque = round(random.uniform(20, 44), 2)
-        tool_wear = random.randint(0, 150)
+        torque = round(random.uniform(20, 39), 2)
+        tool_wear = random.randint(0, 200)
 
-    # 15%: Medium-risk operating conditions
+    # 15%: MEDIUM risk
     elif risk_scenario < 0.85:
 
         rotational_speed = random.randint(1400, 1800)
-        torque = round(random.uniform(45, 60), 2)
+        torque = round(random.uniform(40, 60), 2)
         tool_wear = random.randint(0, 200)
 
-    # 15%: High-risk operating conditions
+    # 15%: HIGH risk
     else:
 
         scenario = random.choice(
@@ -211,36 +280,65 @@ def generate_sensor_reading():
         )
 
         if scenario == "low_speed":
-            rotational_speed = random.randint(1100, 1250)
-            torque = round(random.uniform(25, 45), 2)
+
+            rotational_speed = random.randint(1100, 1300)
+            torque = round(random.uniform(25, 39), 2)
             tool_wear = random.randint(0, 180)
 
+            # Ensure the HDF-related temperature condition
+            process_temperature = round(
+                air_temperature + random.uniform(6, 8), 2
+            )
+
         elif scenario == "high_torque":
+
             rotational_speed = random.randint(1350, 1800)
             torque = round(random.uniform(61, 75), 2)
             tool_wear = random.randint(0, 180)
 
         else:
-            rotational_speed = random.randint(1350, 1800)
-            torque = round(random.uniform(25, 45), 2)
-            tool_wear = random.randint(201, 250)
+
+            rotational_speed = random.randint(1400, 1800)
+            torque = round(random.uniform(25, 39), 2)
+            tool_wear = random.randint(241, 253)
 
     return {
         "machine_id": MACHINE_ID,
         "source": "local_simulator",
         "product_type": random.choice(["L", "M", "H"]),
-        "air_temperature": round(random.uniform(295, 304), 2),
-        "process_temperature": round(random.uniform(305, 314), 2),
+        "air_temperature": air_temperature,
+        "process_temperature": process_temperature,
         "rotational_speed": rotational_speed,
         "torque": torque,
         "tool_wear": tool_wear,
     }
 
+# temporary test: generate continuous HIGH risk readings
+# def generate_sensor_reading():
+#     """Temporary test: generate continuous HIGH risk readings."""
+
+#     air_temperature = round(random.uniform(299, 301), 2)
+
+#     # HIGH risk through high torque
+#     process_temperature = round(
+#         air_temperature + random.uniform(9, 11), 2
+#     )
+
+#     return {
+#         "machine_id": MACHINE_ID,
+#         "source": "local_simulator",
+#         "product_type": random.choice(["L", "M", "H"]),
+#         "air_temperature": air_temperature,
+#         "process_temperature": process_temperature,
+#         "rotational_speed": random.randint(1400, 1800),
+#         "torque": round(random.uniform(65, 70), 2),
+#         "tool_wear": random.randint(50, 150),
+#     }
+
+
 
 # ============================================================
 # API REQUEST WITH RETRY
-# Send sensor readings to FastAPI
-# Retry if a temporary connection error occurs
 # ============================================================
 
 def send_to_api(sensor_data):
@@ -272,7 +370,6 @@ def send_to_api(sensor_data):
 
         except requests.exceptions.RequestException as error:
 
-            # Display the connection error
             print(f"Connection Error: {error}")
             print(
                 f"API attempt {attempt}/{MAX_RETRIES} failed."
@@ -283,14 +380,12 @@ def send_to_api(sensor_data):
             print(f"Retrying in {RETRY_DELAY} seconds...")
             time.sleep(RETRY_DELAY)
 
-    # Return None if all attempts fail
     print("API request failed after all retry attempts.")
     return None
 
 
 # ============================================================
 # THINGSBOARD MQTT
-# Send sensor readings and prediction results to ThingsBoard
 # ============================================================
 
 def send_to_thingsboard(sensor_data, result):
@@ -298,7 +393,7 @@ def send_to_thingsboard(sensor_data, result):
     machine_status = result.get("machine_status")
     risk_level = result.get("risk_level")
 
-    # Select LED color according to the machine status
+    # Select LED color according to machine status
     if machine_status == "FAILURE":
         led_color = "#ef4444"  # Red
 
@@ -319,7 +414,9 @@ def send_to_thingsboard(sensor_data, result):
         "led_color": led_color,
         "failure_detected": result.get("failure_detected"),
         "failure_probability": result.get("failure_probability"),
-        "predicted_failure_type": result.get("predicted_failure_type") or "None",
+        "predicted_failure_type": (
+            result.get("predicted_failure_type") or "None"
+        ),
         "prediction_id": result.get("prediction_id"),
         "top_explanations": json.dumps(
             result.get("top_explanations") or []
@@ -331,7 +428,7 @@ def send_to_thingsboard(sensor_data, result):
         print("ThingsBoard Error: Missing device token")
         return
 
-    # Create MQTT client and authenticate using device token
+    # Create MQTT client and authenticate
     client = mqtt.Client(
         mqtt.CallbackAPIVersion.VERSION2
     )
@@ -348,14 +445,13 @@ def send_to_thingsboard(sensor_data, result):
 
         client.loop_start()
 
-        # Publish telemetry data to the device topic
+        # Publish telemetry data
         info = client.publish(
             "v1/devices/me/telemetry",
             json.dumps(telemetry),
             qos=1
         )
 
-        # Wait for the MQTT message to be published
         info.wait_for_publish(timeout=10)
 
         print("ThingsBoard Publish Status:", info.rc)
@@ -364,15 +460,60 @@ def send_to_thingsboard(sensor_data, result):
         print("ThingsBoard Error:", error)
 
     finally:
-        # Close the MQTT connection
         client.disconnect()
         client.loop_stop()
 
 
 # ============================================================
 # FAILURE NOTIFICATION
-# Generate a PDF report and send it by email
 # ============================================================
+
+# OLD FAILURE NOTIFICATION - PRESERVED
+#
+# def send_failure_notification(sensor_data, result):
+#
+#     try:
+#         with tempfile.TemporaryDirectory() as temp_dir:
+#
+#             pdf_path = generate_report(
+#                 sensor_data,
+#                 result,
+#                 temp_dir
+#             )
+#
+#             send_failure_report(
+#                 pdf_path,
+#                 sensor_data["machine_id"]
+#             )
+#
+#         print("SUCCESS: Failure report emailed.")
+#         return True
+#
+#     except Exception as error:
+#         print("Failure Report Error:", error)
+#         return False
+
+
+# NEW EARLY WARNING NOTIFICATION
+
+def send_early_warning_notification(sensor_data, result):
+
+    try:
+        send_early_warning_email(
+            sensor_data,
+            result
+        )
+
+        print("SUCCESS: Early warning emailed.")
+        return True
+
+    except Exception as error:
+        print("Early Warning Error:", error)
+        return False
+
+
+# NEW FAILURE NOTIFICATION
+# PDF report with sensor readings and AI explanations
 
 def send_failure_notification(sensor_data, result):
 
@@ -403,7 +544,6 @@ def send_failure_notification(sensor_data, result):
 
 # ============================================================
 # MAIN SIMULATOR
-# Generate readings, request predictions, and handle alerts
 # ============================================================
 
 def run_simulator():
@@ -418,8 +558,9 @@ def run_simulator():
 
     reading_number = 0
 
-    # Prevent repeated emails while the same failure continues
+    # Prevent repeated emails while the same condition continues
     failure_report_sent = False
+    high_risk_alert_sent = False
 
     try:
         while True:
@@ -439,7 +580,7 @@ def run_simulator():
             print(f"Machine ID          : {sensor_data['machine_id']}")
             print(f"Type                : {sensor_data['product_type']}")
 
-            # Display sensor readings with their measurement units
+            # Display sensor readings
             print("\nSENSOR READINGS")
             print(f"Air Temperature     : {sensor_data['air_temperature']} K")
             print(f"Process Temperature : {sensor_data['process_temperature']} K")
@@ -449,7 +590,7 @@ def run_simulator():
 
             print("-" * 40)
 
-            # Send readings to FastAPI with automatic retry
+            # Send readings to FastAPI
             response = send_to_api(sensor_data)
 
             # Continue only if a valid API response is received
@@ -478,18 +619,62 @@ def run_simulator():
                 # Send sensor data and predictions to ThingsBoard
                 send_to_thingsboard(sensor_data, result)
 
-                # Read the machine status predicted by XGBoost
+                # Read prediction outputs
                 machine_status = result.get("machine_status")
+                risk_level = result.get("risk_level")
 
-                # Handle a detected machine failure
+                # =================================================
+                # EARLY WARNING
+                # HIGH risk while the model predicts NORMAL
+                # =================================================
+
+                if risk_level == "HIGH" and machine_status == "NORMAL":
+
+                    if not high_risk_alert_sent:
+
+                        print(
+                            "\nHIGH RISK detected. "
+                            "Sending early warning..."
+                        )
+
+                        success = send_early_warning_notification(
+                            sensor_data,
+                            result
+                        )
+
+                        # Mark as sent only if email succeeds
+                        if success:
+                            high_risk_alert_sent = True
+
+                    else:
+                        print(
+                            "HIGH risk continues. "
+                            "Early warning already sent."
+                        )
+
+                # Reset early warning when risk is no longer HIGH
+                elif risk_level != "HIGH":
+
+                    if high_risk_alert_sent:
+                        print(
+                            "Risk returned to LOW/MEDIUM. "
+                            "Early warning reset."
+                        )
+
+                    high_risk_alert_sent = False
+
+                # =================================================
+                # CRITICAL FAILURE REPORT
+                # Send PDF when the model predicts FAILURE
+                # =================================================
+
                 if machine_status == "FAILURE":
 
-                    # Send an email only once for a continuing failure
                     if not failure_report_sent:
 
                         print(
-                            "\nNew failure detected. "
-                            "Generating report..."
+                            "\nFailure predicted. "
+                            "Generating detailed report..."
                         )
 
                         success = send_failure_notification(
@@ -497,23 +682,23 @@ def run_simulator():
                             result
                         )
 
-                        # Mark the report as sent only if successful
+                        # Mark as sent only if email succeeds
                         if success:
                             failure_report_sent = True
 
                     else:
                         print(
-                            "Failure continues. "
+                            "Failure prediction continues. "
                             "Report already sent."
                         )
 
-                # Reset the email alert after machine recovery
+                # Reset failure alert when status returns to NORMAL
                 elif machine_status == "NORMAL":
 
                     if failure_report_sent:
                         print(
-                            "Machine recovered. "
-                            "Email alert reset."
+                            "Machine status returned to NORMAL. "
+                            "Failure alert reset."
                         )
 
                     failure_report_sent = False
@@ -525,18 +710,18 @@ def run_simulator():
                     "Moving to the next reading."
                 )
 
-            # Finish the current reading and wait before the next one
+            # Finish the current reading
             print("\n" + "=" * 50)
+
+            # Wait before the next reading
             time.sleep(INTERVAL_SECONDS)
 
     except KeyboardInterrupt:
-        # Stop the simulator safely when Ctrl+C is pressed
         print("\nSimulator stopped.")
 
 
 # ============================================================
 # PROGRAM ENTRY POINT
-# Start the simulator when this file is executed directly
 # ============================================================
 
 if __name__ == "__main__":

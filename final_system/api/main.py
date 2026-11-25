@@ -219,24 +219,56 @@ class MachineReading(BaseModel):
 # ============================================================
 # RISK LEVEL
 # ============================================================
+## old version of risk level calculation
+# def calculate_risk_level(
+#     rotational_speed,
+#     torque,
+#     tool_wear,
+# ):
 
+#     if (
+#         torque > 60
+#         or tool_wear > 200
+#         or rotational_speed < 1300
+#     ):
+#         return "HIGH"
+
+#     if torque >= 45:
+#         return "MEDIUM"
+
+#     return "LOW"
+
+## new version of risk level calculation
 def calculate_risk_level(
     rotational_speed,
     torque,
     tool_wear,
+    air_temperature,
+    process_temperature,
 ):
+    temp_diff = process_temperature - air_temperature
 
+    # HIGH RISK
     if (
         torque > 60
-        or tool_wear > 200
-        or rotational_speed < 1300
+        or tool_wear > 240
+        or (
+            rotational_speed < 1380
+            and temp_diff < 8.6
+        )
     ):
         return "HIGH"
 
-    if torque >= 45:
+    # MEDIUM RISK
+    elif (
+        torque >= 40
+        or (tool_wear > 200 and tool_wear <= 240)
+    ):
         return "MEDIUM"
 
-    return "LOW"
+    # LOW RISK
+    else:
+        return "LOW"
 
 
 # ============================================================
@@ -345,6 +377,17 @@ def predict_failure(
     # 2. CALCULATE RISK LEVEL
     # --------------------------------------------------------
 
+# old version of risk level calculation
+    # risk_level = calculate_risk_level(
+    #     rotational_speed=
+    #         reading.rotational_speed,
+    #     torque=
+    #         reading.torque,
+    #     tool_wear=
+    #         reading.tool_wear,
+    # )
+
+# new version of risk level calculation
     risk_level = calculate_risk_level(
         rotational_speed=
             reading.rotational_speed,
@@ -352,10 +395,12 @@ def predict_failure(
             reading.torque,
         tool_wear=
             reading.tool_wear,
+        air_temperature=
+            reading.air_temperature,
+        process_temperature=
+            reading.process_temperature,
     )
-
-
-    # --------------------------------------------------------
+        # --------------------------------------------------------
     # 3. SAVE SENSOR READING
     # --------------------------------------------------------
 

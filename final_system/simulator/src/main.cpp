@@ -158,20 +158,13 @@ void loop() {
 
   // ---------------------------------------------------
   // 3. CALCULATE RISK LEVEL
-  //
-  // Same rule used in Power BI:
-  //
-  // HIGH:
-  // Torque > 60
-  // OR Tool Wear > 200
-  // OR RPM < 1300
-  //
-  // MEDIUM:
-  // Torque >= 45
-  //
-  // Otherwise LOW
   // ---------------------------------------------------
 
+  // ===================================================
+  // OLD VERSION - KEPT FOR REFERENCE
+  // ===================================================
+
+  /*
   String riskLevel;
 
   if (
@@ -190,6 +183,49 @@ void loop() {
     showMediumRisk();
 
   }
+  else {
+
+    riskLevel = "LOW";
+    showLowRisk();
+  }
+  */
+
+  // ===================================================
+  // NEW VERSION - UPDATED RISK RULES
+  // ===================================================
+
+  float temperatureDifference =
+      processTemperature - airTemperature;
+
+  String riskLevel;
+
+  // HIGH RISK
+  if (
+      torque > 60.0 ||
+      toolWear > 240 ||
+      (
+          rotationalSpeed < 1380 &&
+          temperatureDifference < 8.6
+      )
+  ) {
+
+    riskLevel = "HIGH";
+    showHighRisk();
+
+  }
+
+  // MEDIUM RISK
+  else if (
+      torque >= 40.0 ||
+      (toolWear > 200 && toolWear <= 240)
+  ) {
+
+    riskLevel = "MEDIUM";
+    showMediumRisk();
+
+  }
+
+  // LOW RISK
   else {
 
     riskLevel = "LOW";
@@ -214,6 +250,11 @@ void loop() {
 
   Serial.print("Process Temperature: ");
   Serial.print(processTemperature, 1);
+  Serial.println(" K");
+
+  // Temperature Difference
+  Serial.print("Temperature Difference: ");
+  Serial.print(temperatureDifference, 1);
   Serial.println(" K");
 
   Serial.print("Rotational Speed: ");
